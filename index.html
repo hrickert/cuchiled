@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Pantalla LED — COLED Crespo</title>
+  <meta name="description" content="Probá cómo se vería tu aviso en la pantalla LED de 9 de Julio y Misiones, Crespo, Entre Ríos.">
+  <meta property="og:title" content="Simulador Pantalla LED — COLED Crespo">
+  <meta property="og:description" content="Subí tu imagen y mirá en segundos cómo quedaría en nuestra pantalla gigante.">
+  <meta name="theme-color" content="#00e5ff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    /* ── VARIABLES ── */
+    :root {
+      --bg:          #0a0a0f;
+      --surface:     #13131a;
+      --border:      #2a2a3a;
+      --accent:      #00e5ff;
+      --accent-dim:  #00b3cc;
+      --warn:        #f59e0b;
+      --error:       #ef4444;
+      --text:        #e8e8f0;
+      --muted:       #6b7280;
+      --wa:          #25d366;
+      --wa-hover:    #1da851;
+      --radius:      0.75rem;
+      --radius-lg:   1rem;
+    }
+
+    /* ── RESET & BASE ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; }
+
+    /* ── HEADER ── */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .header-logo {
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+      text-shadow: 0 0 12px rgba(0,229,255,0.5);
+    }
+    .header-tagline {
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      padding-left: 0.75rem;
+    }
+
+    /* ── MAIN ── */
+    main {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 0 1.25rem 4rem;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      padding: 2.5rem 0 2rem;
+    }
+    .hero h1 {
+      font-size: clamp(1.6rem, 5vw, 2.2rem);
+      font-weight: 900;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p {
+      font-size: 1rem;
+      color: var(--muted);
+      max-width: 420px;
+      margin: 0 auto 1rem;
+    }
+    .location-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.35rem 0.85rem;
+    }
+    .location-badge i { color: var(--accent); font-size: 0.75rem; }
+
+    /* ── UPLOAD CARD ── */
+    .upload-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .drop-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 2.5rem 1rem;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      text-align: center;
+    }
+    .drop-zone:hover,
+    .drop-zone.drag-active {
+      border-color: var(--accent);
+      background: rgba(0, 229, 255, 0.04);
+    }
+    .drop-zone i {
+      font-size: 2rem;
+      color: var(--accent);
+      opacity: 0.8;
+    }
+    .drop-zone__title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .drop-zone__hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* File preview */
+    .file-preview {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      background: rgba(0,229,255,0.05);
+      border: 1px solid rgba(0,229,255,0.2);
+      border-radius: var(--radius);
+      margin-top: 0.75rem;
+    }
+    .file-preview img {
+      width: 52px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .file-preview__name {
+      font-size: 0.85rem;
+      color: var(--text);
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .btn-remove {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0.25rem;
+      line-height: 1;
+      font-size: 1rem;
+      transition: color 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-remove:hover { color: var(--error); }
+
+    /* Messages */
+    .msg {
+      font-size: 0.85rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: var(--radius);
+      margin-top: 0.75rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .msg--error {
+      background: rgba(239,68,68,0.12);
+      border: 1px solid rgba(239,68,68,0.3);
+      color: #fca5a5;
+    }
+    .msg--warn {
+      background: rgba(245,158,11,0.12);
+      border: 1px solid rgba(245,158,11,0.3);
+      color: #fcd34d;
+    }
+    .msg i { margin-top: 0.1rem; flex-shrink: 0; }
+
+    /* Optional: nombre de negocio */
+    .input-negocio {
+      margin-top: 0.75rem;
+    }
+    .input-negocio input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 0.7rem 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-negocio input::placeholder { color: var(--muted); }
+    .input-negocio input:focus { border-color: var(--accent); }
+
+    /* ── GENERATE BUTTON ── */
+    .btn-generate {
+      display: block;
+      width: 100%;
+      padding: 1rem 1.5rem;
+      background: var(--accent);
+      color: #000;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+      margin-bottom: 1.25rem;
+    }
+    .btn-generate:hover:not(:disabled) { background: var(--accent-dim); }
+    .btn-generate:disabled {
+      background: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    /* ── RESULT SECTION ── */
+    .result {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+    }
+    .result__heading {
+      text-align: center;
+    }
+    .result__heading h2 {
+      font-size: 1.4rem;
+      font-weight: 900;
+      margin-bottom: 0.35rem;
+    }
+    .result__heading p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    /* Canvas wrapper */
+    .canvas-wrapper {
+      width: 100%;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 0 48px rgba(0,229,255,0.2), 0 8px 32px rgba(0,0,0,0.6);
+    }
+    .canvas-wrapper canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Stats chips */
+    .stats-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+      width: 100%;
+    }
+    .chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      padding: 0.75rem 1.1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex: 1;
+      min-width: 110px;
+      text-align: center;
+    }
+    .chip i { color: var(--accent); font-size: 1rem; margin-bottom: 0.15rem; }
+    .chip strong { font-size: 1.05rem; font-weight: 700; }
+    .chip span { font-size: 0.72rem; color: var(--muted); }
+
+    /* CTA buttons */
+    .cta-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      width: 100%;
+      max-width: 360px;
+    }
+    .btn-whatsapp {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 1rem 1.5rem;
+      background: var(--wa);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: var(--radius);
+      transition: background 0.2s;
+      cursor: pointer;
+    }
+    .btn-whatsapp:hover { background: var(--wa-hover); }
+    .btn-whatsapp i { font-size: 1.2rem; }
+    .btn-secondary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.5rem;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.2s;
+      font-family: inherit;
+    }
+    .btn-secondary:hover { background: rgba(0,229,255,0.08); }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 2rem 1.25rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+    footer a { color: var(--accent); }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── ANIMATIONS ── */
+    .fade-in {
+      animation: fadeIn 0.4s ease both;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (min-width: 480px) {
+      .chip { min-width: 130px; }
+    }
+    @media (min-width: 640px) {
+      .hero h1 { font-size: 2.2rem; }
+      .cta-group { flex-direction: row; max-width: 100%; }
+      .btn-whatsapp, .btn-secondary { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <span class="header-logo">COLED</span>
+    <span class="header-tagline">Pantalla LED · Crespo, Entre Ríos</span>
+  </header>
+
+  <main>
+
+    <!-- HERO -->
+    <section class="hero">
+      <h1>Probá tu aviso en <span>pantalla LED</span></h1>
+      <p>Subí tu logo, flyer o imagen y mirá en segundos cómo se vería en nuestra pantalla gigante de Crespo.</p>
+      <span class="location-badge">
+        <i class="fa-solid fa-location-dot"></i>
+        9 de Julio y Misiones · Crespo, Entre Ríos
+      </span>
+    </section>
+
+    <!-- UPLOAD CARD -->
+    <div class="upload-card">
+      <label class="drop-zone" id="dropZone" for="fileInput">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <span class="drop-zone__title">Arrastrá o tocá para subir tu imagen</span>
+        <span class="drop-zone__hint">JPG o PNG · Ideal horizontal 16:9</span>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png" hidden>
+      </label>
+
+      <div class="file-preview" id="filePreview" hidden>
+        <img id="previewImg" alt="Vista previa de la imagen subida">
+        <span class="file-preview__name" id="previewName"></span>
+        <button class="btn-remove" id="btnRemove" aria-label="Quitar imagen">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p class="msg msg--error" id="msgError" hidden>
+        <i class="fa-solid fa-circle-exclamation"></i>
+        Ese archivo no se pudo cargar. Probá con una imagen JPG o PNG.
+      </p>
+      <p class="msg msg--warn" id="msgWarn" hidden>
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        Tu imagen es vertical. Va a funcionar, pero se verá mejor con una imagen horizontal.
+      </p>
+
+      <div class="input-negocio">
+        <input type="text" id="inputNombre" placeholder="Nombre de tu negocio (opcional)" maxlength="80">
+      </div>
+    </div>
+
+    <!-- GENERATE BUTTON -->
+    <button class="btn-generate" id="btnGenerate" disabled>
+      Primero subí una imagen
+    </button>
+
+    <!-- RESULT -->
+    <section class="result" id="result" role="region" aria-label="Resultado de la simulación" hidden>
+
+      <div class="result__heading fade-in">
+        <h2>Así se vería tu aviso</h2>
+        <p>Tu anuncio podría verse más de 110 veces por día en la pantalla ubicada en 9 de Julio y Misiones.</p>
+      </div>
+
+      <div class="canvas-wrapper fade-in">
+        <canvas id="ledCanvas"></canvas>
+      </div>
+
+      <div class="stats-chips fade-in">
+        <div class="chip">
+          <i class="fa-solid fa-car"></i>
+          <strong>+350.000</strong>
+          <span>vehículos mensuales</span>
+        </div>
+        <div class="chip">
+          <i class="fa-solid fa-bullseye"></i>
+          <strong>110+</strong>
+          <span>impactos diarios</span>
+        </div>
+        <div class="chip">
+          <i class="fa-solid fa-clock"></i>
+          <strong>~9 min</strong>
+          <span>frecuencia de emisión</span>
+        </div>
+      </div>
+
+      <div class="cta-group fade-in">
+        <a class="btn-whatsapp" id="btnWhatsapp" href="#" target="_blank" rel="noopener noreferrer">
+          <i class="fa-brands fa-whatsapp"></i>
+          Consultar precio por WhatsApp
+        </a>
+        <button class="btn-secondary" id="btnSave">
+          <i class="fa-solid fa-download"></i>
+          Guardar imagen
+        </button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p>© 2025 COLED · Pantalla LED · Crespo, Entre Ríos · <a href="https://wa.me/5493435024668" target="_blank" rel="noopener">Contacto</a></p>
+  </footer>
+
+  <script>
+    // ── CONSTANTS ──
+    const WA_NUMBER = '5493435024668';
+    const CANVAS_W  = 1200;
+    const CANVAS_H  = 420;
+    const FRAME_PAD = 28;    // frame outer margin
+    const SCREEN_PAD = 18;   // gap between frame edge and screen
+    const LED_SPACING = 6;   // grid cell size (px)
+    const LED_DOT     = 2.4; // dark dot radius (px)
+
+    // ── STATE ──
+    const state = {
+      file: null,
+      image: null,
+      dataURL: null,
+    };
+
+    // ── DOM REFS ──
+    const fileInput   = document.getElementById('fileInput');
+    const dropZone    = document.getElementById('dropZone');
+    const filePreview = document.getElementById('filePreview');
+    const previewImg  = document.getElementById('previewImg');
+    const previewName = document.getElementById('previewName');
+    const btnRemove   = document.getElementById('btnRemove');
+    const msgError    = document.getElementById('msgError');
+    const msgWarn     = document.getElementById('msgWarn');
+    const inputNombre = document.getElementById('inputNombre');
+    const btnGenerate = document.getElementById('btnGenerate');
+    const result      = document.getElementById('result');
+    const ledCanvas   = document.getElementById('ledCanvas');
+    const btnWhatsapp = document.getElementById('btnWhatsapp');
+    const btnSave     = document.getElementById('btnSave');
+
+    // ── FILE HANDLING ──
+    function handleFile(file) {
+      hideMessages();
+
+      if (!file || !file.type.match(/^image\/(jpeg|png)$/)) {
+        msgError.hidden = false;
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        msgError.textContent = '';
+        msgError.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> La imagen es muy grande. Máximo 10 MB.';
+        msgError.hidden = false;
+        return;
+      }
+
+      state.file = file;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          state.image = img;
+          // Vertical image warning
+          if (img.naturalHeight > img.naturalWidth) {
+            msgWarn.hidden = false;
+          }
+          // Show preview thumbnail
+          previewImg.src = e.target.result;
+          previewName.textContent = file.name;
+          filePreview.hidden = false;
+          updateButtonState();
+          generateMockup();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function hideMessages() {
+      msgError.hidden = true;
+      msgWarn.hidden  = true;
+    }
+
+    function clearFile() {
+      state.file    = null;
+      state.image   = null;
+      state.dataURL = null;
+      fileInput.value = '';
+      filePreview.hidden = true;
+      previewImg.src = '';
+      result.hidden = true;
+      hideMessages();
+      updateButtonState();
+    }
+
+    function updateButtonState() {
+      if (state.image) {
+        btnGenerate.disabled = false;
+        btnGenerate.textContent = 'Ver mi aviso en pantalla';
+      } else {
+        btnGenerate.disabled = true;
+        btnGenerate.textContent = 'Primero subí una imagen';
+      }
+    }
+
+    // ── DRAG & DROP ──
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropZone.classList.add('drag-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-active');
+      });
+    });
+    dropZone.addEventListener('drop', e => {
+      const file = e.dataTransfer?.files[0];
+      if (file) handleFile(file);
+    });
+
+    // Clipboard paste
+    document.addEventListener('paste', e => {
+      const item = Array.from(e.clipboardData.items).find(i => i.type.startsWith('image/'));
+      if (item) handleFile(item.getAsFile());
+    });
+
+    // ── CANVAS HELPERS ──
+    function roundRectPath(ctx, x, y, w, h, r) {
+      if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y); ctx.arcTo(x+w, y, x+w, y+r, r);
+        ctx.lineTo(x+w, y+h-r);   ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+        ctx.lineTo(x+r, y+h);     ctx.arcTo(x, y+h, x, y+h-r, r);
+        ctx.lineTo(x, y+r);       ctx.arcTo(x, y, x+r, y, r);
+        ctx.closePath();
+      }
+    }
+
+    function drawImageCover(ctx, img, x, y, w, h) {
+      const imgAR = img.naturalWidth / img.naturalHeight;
+      const boxAR = w / h;
+      let sx, sy, sw, sh;
+      if (imgAR > boxAR) {
+        sh = img.naturalHeight;
+        sw = sh * boxAR;
+        sx = (img.naturalWidth - sw) / 2;
+        sy = 0;
+      } else {
+        sw = img.naturalWidth;
+        sh = sw / boxAR;
+        sx = 0;
+        sy = (img.naturalHeight - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    // ── GENERATE MOCKUP ──
+    function generateMockup() {
+      if (!state.image) return;
+
+      btnGenerate.textContent = 'Generando...';
+      btnGenerate.disabled = true;
+
+      // Use requestAnimationFrame to let the UI update first
+      requestAnimationFrame(() => {
+        const canvas = ledCanvas;
+        canvas.width  = CANVAS_W;
+        canvas.height = CANVAS_H;
+        const ctx = canvas.getContext('2d');
+
+        // Computed coords
+        const frameX = FRAME_PAD, frameY = FRAME_PAD;
+        const frameW = CANVAS_W - FRAME_PAD * 2;
+        const frameH = CANVAS_H - FRAME_PAD * 2;
+        const screenX = frameX + SCREEN_PAD;
+        const screenY = frameY + SCREEN_PAD;
+        const screenW = frameW - SCREEN_PAD * 2;
+        const screenH = frameH - SCREEN_PAD * 2;
+
+        // Layer 0: Environment background
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+        bgGrad.addColorStop(0, '#1a1f2e');
+        bgGrad.addColorStop(1, '#0d0f18');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+        // Subtle ground shadow below frame
+        const shadowGrad = ctx.createLinearGradient(0, frameY + frameH, 0, CANVAS_H);
+        shadowGrad.addColorStop(0, 'rgba(0,0,0,0.5)');
+        shadowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = shadowGrad;
+        ctx.fillRect(frameX + 20, frameY + frameH, frameW - 40, CANVAS_H - frameY - frameH);
+
+        // Layer 1: Billboard outer frame
+        const frameGrad = ctx.createLinearGradient(frameX, frameY, frameX, frameY + frameH);
+        frameGrad.addColorStop(0, '#2a2a2a');
+        frameGrad.addColorStop(0.1, '#1e1e1e');
+        frameGrad.addColorStop(1, '#141414');
+        roundRectPath(ctx, frameX, frameY, frameW, frameH, 14);
+        ctx.fillStyle = frameGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Mounting bolts (decorative)
+        const boltPositions = [
+          [frameX + 16, frameY + 16], [frameX + frameW - 16, frameY + 16],
+          [frameX + 16, frameY + frameH - 16], [frameX + frameW - 16, frameY + frameH - 16],
+        ];
+        boltPositions.forEach(([bx, by]) => {
+          ctx.beginPath();
+          ctx.arc(bx, by, 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#2d2d2d';
+          ctx.fill();
+          ctx.strokeStyle = '#444';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        // Layer 2: Screen base (black)
+        roundRectPath(ctx, screenX, screenY, screenW, screenH, 4);
+        ctx.fillStyle = '#000';
+        ctx.fill();
+
+        // Layer 3: User image (cover-fit, clipped to screen)
+        ctx.save();
+        roundRectPath(ctx, screenX, screenY, screenW, screenH, 4);
+        ctx.clip();
+        drawImageCover(ctx, state.image, screenX, screenY, screenW, screenH);
+        ctx.restore();
+
+        // Layer 4: LED grid overlay
+        ctx.save();
+        roundRectPath(ctx, screenX, screenY, screenW, screenH, 4);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        for (let gx = screenX; gx < screenX + screenW; gx += LED_SPACING) {
+          for (let gy = screenY; gy < screenY + screenH; gy += LED_SPACING) {
+            ctx.beginPath();
+            ctx.arc(gx, gy, LED_DOT, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // Layer 5: Screen edge glow
+        const cx = screenX + screenW / 2;
+        const cy = screenY + screenH / 2;
+        const gr = Math.max(screenW, screenH) * 0.7;
+        const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, gr);
+        glow.addColorStop(0,   'rgba(0,229,255,0)');
+        glow.addColorStop(0.6, 'rgba(0,229,255,0)');
+        glow.addColorStop(1,   'rgba(0,229,255,0.14)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(screenX - 20, screenY - 20, screenW + 40, screenH + 40);
+
+        // Screen inner border highlight
+        roundRectPath(ctx, screenX, screenY, screenW, screenH, 4);
+        ctx.strokeStyle = 'rgba(0,229,255,0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Layer 6: Brand watermark
+        ctx.font = `bold ${Math.round(frameH * 0.065)}px Inter, sans-serif`;
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('COLED', frameX + frameW - 14, frameY + frameH - 10);
+
+        // Cache result and reveal
+        state.dataURL = canvas.toDataURL('image/png');
+        updateWhatsappLink();
+        revealResult();
+
+        // Restore button
+        btnGenerate.disabled = false;
+        btnGenerate.textContent = 'Ver mi aviso en pantalla';
+      });
+    }
+
+    // ── REVEAL RESULT ──
+    function revealResult() {
+      result.hidden = false;
+      result.querySelectorAll('.fade-in').forEach((el, i) => {
+        el.style.animationDelay = `${i * 0.08}s`;
+      });
+      setTimeout(() => {
+        result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+
+    // ── WHATSAPP ──
+    function updateWhatsappLink() {
+      const nombre = inputNombre.value.trim();
+      let msg = 'Hola COLED, quiero consultar por publicidad en la pantalla LED de Crespo.\n' +
+                'Ya probé cómo quedaría mi aviso y me interesa recibir información de precios y disponibilidad.';
+      if (nombre) msg += `\n\nNegocio: ${nombre}`;
+      const waMsg = encodeURIComponent(`${msg}\n\nhttps://wa.me/${WA_NUMBER}`);
+      btnWhatsapp.href = `https://wa.me/${WA_NUMBER}?text=${waMsg}`;
+    }
+
+    // ── SAVE / SHARE ──
+    async function saveImage() {
+      if (!state.dataURL) return;
+
+      if (navigator.share && navigator.canShare) {
+        try {
+          const res  = await fetch(state.dataURL);
+          const blob = await res.blob();
+          const file = new File([blob], 'coled-simulacion.png', { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: 'Mi aviso en pantalla LED — COLED', files: [file] });
+            return;
+          }
+        } catch {
+          // fall through to download
+        }
+      }
+
+      const a = document.createElement('a');
+      a.href     = state.dataURL;
+      a.download = 'coled-simulacion.png';
+      a.click();
+    }
+
+    // ── EVENT WIRING ──
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) handleFile(fileInput.files[0]);
+    });
+
+    btnRemove.addEventListener('click', e => {
+      e.preventDefault();
+      clearFile();
+    });
+
+    btnGenerate.addEventListener('click', () => {
+      if (state.image) generateMockup();
+    });
+
+    btnSave.addEventListener('click', saveImage);
+
+    // Re-build WhatsApp link when nombre changes
+    inputNombre.addEventListener('input', () => {
+      if (state.dataURL) updateWhatsappLink();
+    });
+
+    // Init
+    updateButtonState();
+  </script>
+
+</body>
+</html>
